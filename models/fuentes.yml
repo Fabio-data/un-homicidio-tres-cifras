@@ -1,0 +1,7 @@
+sources:
+  - name: datos_gov_co
+    description: Conteos de homicidios por mes y municipio. ingesta.py guarda un Parquet por fuente y por fecha de publicación.
+    tables:
+      - name: fotos
+        config:
+          external_location: "read_parquet('datos/fotos/*/*.parquet')"

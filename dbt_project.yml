@@ -1,0 +1,16 @@
+name: homicidios
+profile: homicidios
+
+models:
+  homicidios:
+    +materialized: table
+
+seeds:
+  homicidios:
+    departamentos:
+      +column_types:
+        cod_depto: varchar
+
+vars:
+  tolerancia_pct: 5
+  tolerancia_casos: 10

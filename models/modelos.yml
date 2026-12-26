@@ -1,0 +1,96 @@
+models:
+  - name: stg_homicidios
+    description: Víctimas por fuente, mes y municipio en la publicación más reciente de cada fuente, con códigos DANE normalizados.
+    columns:
+      - name: anio
+        data_tests: [not_null]
+      - name: cod_depto
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('departamentos')
+                field: cod_depto
+      - name: mes
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+                quote: false
+  - name: conciliacion_departamento
+    description: Una fila por año, departamento y par de fuentes, con la diferencia (fuente_a menos fuente_b) y si cuadra. Solo años cerrados.
+    columns:
+      - name: departamento
+        data_tests: [not_null]
+      - name: estado
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [cuadra, mas_en_mindefensa, mas_en_medicina_legal, mas_en_fiscalia, sin_departamento]
+  - name: conciliacion_nacional
+    description: Una fila por año y par de fuentes con el total nacional.
+    columns:
+      - name: anio
+        data_tests: [not_null]
+
+unit_tests:
+  - name: normaliza_codigos_y_meses
+    model: stg_homicidios
+    given:
+      - input: source('datos_gov_co', 'fotos')
+        format: sql
+        rows: |
+          select 'medicina_legal' as fuente, date '2025-09-19' as publicada_el, '2015' as anio, 'enero' as mes, '5' as cod_depto, '5001' as cod_muni, 3 as victimas
+          union all select 'medicina_legal', date '2025-09-19', '2015', 'Enero', '5', '5001', 2
+          union all select 'medicina_legal', date '2025-09-19', '2015', 'Sin información', '999', '99999', 1
+          union all select 'mindefensa', date '2026-12-16', '2015', '1', '05', '05001', 6
+          union all select 'fiscalia', date '2026-12-09', '2018', '01', null, '5001', 4
+          union all select 'fiscalia', date '2026-12-09', '2018', '01', null, null, 2
+          union all select 'mindefensa', date '2026-11-17', '2015', '1', '05', '05001', 99
+    expect:
+      format: sql
+      rows: |
+        select 'medicina_legal' as fuente, date '2025-09-19' as publicada_el, 2015 as anio, 1 as mes, '05' as cod_depto, '05001' as cod_muni, 5 as victimas
+        union all select 'medicina_legal', date '2025-09-19', 2015, null, 'sin_dato', 'sin_dato', 1
+        union all select 'mindefensa', date '2026-12-16', 2015, 1, '05', '05001', 6
+        union all select 'fiscalia', date '2026-12-09', 2018, 1, '05', '05001', 4
+        union all select 'fiscalia', date '2026-12-09', 2018, 1, 'sin_dato', 'sin_dato', 2
+
+  - name: la_tolerancia_decide_si_cuadra
+    model: conciliacion_departamento
+    overrides:
+      vars: {tolerancia_pct: 5, tolerancia_casos: 10}
+    given:
+      - input: ref('stg_homicidios')
+        rows:
+          - {fuente: mindefensa, publicada_el: 2026-12-16, anio: 2015, cod_depto: '05', victimas: 1000}
+          - {fuente: medicina_legal, publicada_el: 2025-09-19, anio: 2015, cod_depto: '05', victimas: 950}
+          - {fuente: mindefensa, publicada_el: 2026-12-16, anio: 2015, cod_depto: '76', victimas: 1000}
+          - {fuente: medicina_legal, publicada_el: 2025-09-19, anio: 2015, cod_depto: '76', victimas: 940}
+          - {fuente: mindefensa, publicada_el: 2026-12-16, anio: 2015, cod_depto: '19', victimas: 80}
+          - {fuente: medicina_legal, publicada_el: 2025-09-19, anio: 2015, cod_depto: '19', victimas: 100}
+          - {fuente: medicina_legal, publicada_el: 2025-09-19, anio: 2015, cod_depto: '97', victimas: 10}
+          - {fuente: medicina_legal, publicada_el: 2025-09-19, anio: 2015, cod_depto: sin_dato, victimas: 50}
+          - {fuente: mindefensa, publicada_el: 2026-12-16, anio: 2003, cod_depto: '05', victimas: 7}
+          - {fuente: mindefensa, publicada_el: 2026-12-16, anio: 2018, cod_depto: '05', victimas: 100}
+          - {fuente: medicina_legal, publicada_el: 2025-09-19, anio: 2018, cod_depto: '05', victimas: 80}
+          - {fuente: fiscalia, publicada_el: 2026-12-09, anio: 2018, cod_depto: '05', victimas: 99}
+          - {fuente: mindefensa, publicada_el: 2026-12-16, anio: 2026, cod_depto: '05', victimas: 90}
+          - {fuente: fiscalia, publicada_el: 2026-12-09, anio: 2026, cod_depto: '05', victimas: 50}
+      - input: ref('departamentos')
+        rows:
+          - {cod_depto: '05', departamento: Antioquia}
+          - {cod_depto: '76', departamento: Valle del Cauca}
+          - {cod_depto: '19', departamento: Cauca}
+          - {cod_depto: '97', departamento: Vaupés}
+          - {cod_depto: sin_dato, departamento: Sin información}
+    expect:
+      rows:
+        - {anio: 2015, cod_depto: '05', fuente_a: mindefensa, fuente_b: medicina_legal, diferencia: 50, estado: cuadra}
+        - {anio: 2015, cod_depto: '76', fuente_a: mindefensa, fuente_b: medicina_legal, diferencia: 60, estado: mas_en_mindefensa}
+        - {anio: 2015, cod_depto: '19', fuente_a: mindefensa, fuente_b: medicina_legal, diferencia: -20, estado: mas_en_medicina_legal}
+        - {anio: 2015, cod_depto: '97', fuente_a: mindefensa, fuente_b: medicina_legal, diferencia: -10, estado: cuadra}
+        - {anio: 2015, cod_depto: sin_dato, fuente_a: mindefensa, fuente_b: medicina_legal, diferencia: -50, estado: sin_departamento}
+        - {anio: 2018, cod_depto: '05', fuente_a: mindefensa, fuente_b: medicina_legal, diferencia: 20, estado: mas_en_mindefensa}
+        - {anio: 2018, cod_depto: '05', fuente_a: mindefensa, fuente_b: fiscalia, diferencia: 1, estado: cuadra}
+        - {anio: 2018, cod_depto: '05', fuente_a: medicina_legal, fuente_b: fiscalia, diferencia: -19, estado: mas_en_fiscalia}
