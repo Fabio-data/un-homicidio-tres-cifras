@@ -225,6 +225,7 @@ js = (ESTATICOS / "app.js").read_text(encoding="utf-8")
 
 SALIDA.mkdir(exist_ok=True)
 shutil.copytree(ESTATICOS / "fuentes", SALIDA / "fuentes", dirs_exist_ok=True)
+shutil.copy(ESTATICOS / "og.png", SALIDA)
 con.sql(
     "copy (from conciliacion_departamento order by anio, cod_depto, fuente_a, fuente_b) "
     f"to '{(SALIDA / 'conciliacion.csv').as_posix()}'"
@@ -245,6 +246,11 @@ con.sql(
 <meta property="og:title" content="Un homicidio, tres cifras">
 <meta property="og:description" content="{descripcion}">
 <meta property="og:url" content="{SITIO}">
+<meta property="og:image" content="{SITIO}og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Un homicidio, tres cifras: los homicidios de 2024 según MinDefensa, Medicina Legal y la Fiscalía.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="fuentes/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <style>{css}</style>
 <script>document.documentElement.classList.add("js")</script>

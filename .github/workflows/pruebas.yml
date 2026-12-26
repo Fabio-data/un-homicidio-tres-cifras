@@ -1,0 +1,30 @@
+name: pruebas
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  datos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Revisar el estilo
+        run: uvx ruff@0.17.8 check . && uvx ruff@0.17.8 format --check .
+      - name: Construir y probar los modelos
+        run: uv run dbt build
+      - name: Generar y probar la página
+        run: |
+          uv run python pagina.py
+          uv run python pruebas/test_pagina.py
+
+  dag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Cargar y probar el DAG en Airflow
+        run: docker compose run --build --rm airflow-scheduler python pruebas/test_dag.py
