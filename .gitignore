@@ -1,6 +1,7 @@
 .venv/
 __pycache__/
 target/
+sitio/
 logs/
 dbt_packages/
 homicidios.duckdb*
