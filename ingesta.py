@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 from urllib.parse import quote
 
@@ -98,5 +99,5 @@ def tomar_foto(con, nombre, fuente):
 if __name__ == "__main__":
     con = duckdb.connect()
     con.execute("set http_timeout = 120").fetchall()
-    for nombre, fuente in FUENTES.items():
-        tomar_foto(con, nombre, fuente)
+    for nombre in sys.argv[1:] or FUENTES:
+        tomar_foto(con, nombre, FUENTES[nombre])
