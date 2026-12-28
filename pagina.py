@@ -5,6 +5,8 @@ from pathlib import Path
 import duckdb
 import yaml
 
+from ingesta import FUENTES as INGESTA
+
 SALIDA = Path("sitio")
 ESTATICOS = Path("estaticos")
 REPO = "https://github.com/Fabio-data/un-homicidio-tres-cifras"
@@ -28,17 +30,14 @@ MESES = [
 FUENTES = {
     "mindefensa": {
         "nombre": "MinDefensa",
-        "id": "m8fd-ahd9",
         "cuenta": "Víctimas de homicidio intencional. En 2024 su total y el de la Policía difieren en un solo caso.",
     },
     "medicina_legal": {
         "nombre": "Medicina Legal",
-        "id": "vtub-3de2",
         "cuenta": "Presuntos homicidios, clasificados en la necropsia. No define si hubo delito.",
     },
     "fiscalia": {
         "nombre": "Fiscalía",
-        "id": "hr73-zqjf",
         "cuenta": "Víctimas mortales en procesos penales por homicidio intencional o feminicidio.",
     },
 }
@@ -78,7 +77,7 @@ def marca(fuente):
 totales = {f: {} for f in FUENTES}
 for fuente, anio, victimas in con.sql("""
     select fuente, anio, sum(victimas)::integer from stg_homicidios
-    where anio < year(publicada_el) and anio >= (select min(anio) from conciliacion_nacional)
+    where anio_cerrado and anio >= (select min(anio) from conciliacion_nacional)
     group by all order by all
 """).fetchall():
     totales[fuente][anio] = victimas
@@ -98,8 +97,9 @@ for a in anios:
     if ml and not (ml < min(otras) if a < GIRO else ml > max(otras)):
         raise SystemExit(f"{a} contradice el texto sobre el giro de {GIRO}: revísalo")
 
-piso = min(v for t in totales.values() for v in t.values()) // 1000 * 1000
-techo = -(-max(v for t in totales.values() for v in t.values()) // 500) * 500
+valores = [v for t in totales.values() for v in t.values()]
+piso = min(valores) // 1000 * 1000
+techo = -(-max(valores) // 500) * 500
 
 
 def px(anio):
@@ -212,7 +212,7 @@ hero = "".join(
     for f, d in FUENTES.items()
 )
 fichas = "".join(
-    f'<li>{marca(f)}<div><a href="https://www.datos.gov.co/d/{d["id"]}">{d["nombre"]}</a>'
+    f'<li>{marca(f)}<div><a href="https://www.datos.gov.co/d/{INGESTA[f]["id"]}">{d["nombre"]}</a>'
     f"<span>Publicación del {fecha(publicada[f])}. Uso los años {min(totales[f])} a {max(totales[f])}.</span></div></li>"
     for f, d in FUENTES.items()
 )

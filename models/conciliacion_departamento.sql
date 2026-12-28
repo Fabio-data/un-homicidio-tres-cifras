@@ -1,7 +1,7 @@
 with por_fuente as (
     select fuente, anio, cod_depto, sum(victimas)::integer as victimas
     from {{ ref('stg_homicidios') }}
-    where anio < year(publicada_el)
+    where anio_cerrado
     group by all
 ),
 

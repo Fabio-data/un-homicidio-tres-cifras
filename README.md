@@ -23,16 +23,7 @@ Que no cuadren no significa que alguna mienta: cada entidad registra un momento 
 
 ## Cómo funciona
 
-```mermaid
-flowchart LR
-    A[MinDefensa] --> I[ingesta.py]
-    B[Medicina Legal] --> I
-    C[Fiscalía] --> I
-    I --> F[(Fotos en Parquet)]
-    F --> D[dbt + DuckDB]
-    D --> P[pagina.py]
-    P --> G[GitHub Pages]
-```
+![Tres fuentes de datos.gov.co, MinDefensa, Medicina Legal y la Fiscalía, pasan por ingesta.py y quedan como fotos en Parquet; dbt y DuckDB las llevan a los mismos departamentos y dicen dónde cuadran, y pagina.py publica el resultado en GitHub Pages.](docs/arquitectura.svg)
 
 | Fuente en datos.gov.co | Qué cuento | Años |
 |---|---|---|

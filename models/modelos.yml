@@ -50,11 +50,26 @@ unit_tests:
     expect:
       format: sql
       rows: |
-        select 'medicina_legal' as fuente, date '2025-09-19' as publicada_el, 2015 as anio, 1 as mes, '05' as cod_depto, '05001' as cod_muni, 5 as victimas
-        union all select 'medicina_legal', date '2025-09-19', 2015, null, 'sin_dato', 'sin_dato', 1
-        union all select 'mindefensa', date '2026-12-16', 2015, 1, '05', '05001', 6
-        union all select 'fiscalia', date '2026-12-09', 2018, 1, '05', '05001', 4
-        union all select 'fiscalia', date '2026-12-09', 2018, 1, 'sin_dato', 'sin_dato', 2
+        select 'medicina_legal' as fuente, date '2025-09-19' as publicada_el, 2015 as anio, 1 as mes, '05' as cod_depto, '05001' as cod_muni, 5 as victimas, false as anio_cerrado
+        union all select 'medicina_legal', date '2025-09-19', 2015, null, 'sin_dato', 'sin_dato', 1, false
+        union all select 'mindefensa', date '2026-12-16', 2015, 1, '05', '05001', 6, false
+        union all select 'fiscalia', date '2026-12-09', 2018, 1, '05', '05001', 4, false
+        union all select 'fiscalia', date '2026-12-09', 2018, 1, 'sin_dato', 'sin_dato', 2, false
+
+  - name: un_anio_cierra_cuando_trae_diciembre
+    model: stg_homicidios
+    given:
+      - input: source('datos_gov_co', 'fotos')
+        format: sql
+        rows: |
+          select 'mindefensa' as fuente, date '2027-01-03' as publicada_el, '2025' as anio, '12' as mes, '05' as cod_depto, '05001' as cod_muni, 1 as victimas
+          union all select 'mindefensa', date '2027-01-03', '2026', '11', '05', '05001', 1
+          union all select 'fiscalia', date '2026-12-20', '2026', '12', '05', '05001', 1
+    expect:
+      rows:
+        - {fuente: mindefensa, anio: 2025, anio_cerrado: true}
+        - {fuente: mindefensa, anio: 2026, anio_cerrado: false}
+        - {fuente: fiscalia, anio: 2026, anio_cerrado: false}
 
   - name: la_tolerancia_decide_si_cuadra
     model: conciliacion_departamento
@@ -63,20 +78,20 @@ unit_tests:
     given:
       - input: ref('stg_homicidios')
         rows:
-          - {fuente: mindefensa, publicada_el: 2026-12-16, anio: 2015, cod_depto: '05', victimas: 1000}
-          - {fuente: medicina_legal, publicada_el: 2025-09-19, anio: 2015, cod_depto: '05', victimas: 950}
-          - {fuente: mindefensa, publicada_el: 2026-12-16, anio: 2015, cod_depto: '76', victimas: 1000}
-          - {fuente: medicina_legal, publicada_el: 2025-09-19, anio: 2015, cod_depto: '76', victimas: 940}
-          - {fuente: mindefensa, publicada_el: 2026-12-16, anio: 2015, cod_depto: '19', victimas: 80}
-          - {fuente: medicina_legal, publicada_el: 2025-09-19, anio: 2015, cod_depto: '19', victimas: 100}
-          - {fuente: medicina_legal, publicada_el: 2025-09-19, anio: 2015, cod_depto: '97', victimas: 10}
-          - {fuente: medicina_legal, publicada_el: 2025-09-19, anio: 2015, cod_depto: sin_dato, victimas: 50}
-          - {fuente: mindefensa, publicada_el: 2026-12-16, anio: 2003, cod_depto: '05', victimas: 7}
-          - {fuente: mindefensa, publicada_el: 2026-12-16, anio: 2018, cod_depto: '05', victimas: 100}
-          - {fuente: medicina_legal, publicada_el: 2025-09-19, anio: 2018, cod_depto: '05', victimas: 80}
-          - {fuente: fiscalia, publicada_el: 2026-12-09, anio: 2018, cod_depto: '05', victimas: 99}
-          - {fuente: mindefensa, publicada_el: 2026-12-16, anio: 2026, cod_depto: '05', victimas: 90}
-          - {fuente: fiscalia, publicada_el: 2026-12-09, anio: 2026, cod_depto: '05', victimas: 50}
+          - {fuente: mindefensa, publicada_el: 2026-12-16, anio: 2015, cod_depto: '05', victimas: 1000, anio_cerrado: true}
+          - {fuente: medicina_legal, publicada_el: 2025-09-19, anio: 2015, cod_depto: '05', victimas: 950, anio_cerrado: true}
+          - {fuente: mindefensa, publicada_el: 2026-12-16, anio: 2015, cod_depto: '76', victimas: 1000, anio_cerrado: true}
+          - {fuente: medicina_legal, publicada_el: 2025-09-19, anio: 2015, cod_depto: '76', victimas: 940, anio_cerrado: true}
+          - {fuente: mindefensa, publicada_el: 2026-12-16, anio: 2015, cod_depto: '19', victimas: 80, anio_cerrado: true}
+          - {fuente: medicina_legal, publicada_el: 2025-09-19, anio: 2015, cod_depto: '19', victimas: 100, anio_cerrado: true}
+          - {fuente: medicina_legal, publicada_el: 2025-09-19, anio: 2015, cod_depto: '97', victimas: 10, anio_cerrado: true}
+          - {fuente: medicina_legal, publicada_el: 2025-09-19, anio: 2015, cod_depto: sin_dato, victimas: 50, anio_cerrado: true}
+          - {fuente: mindefensa, publicada_el: 2026-12-16, anio: 2003, cod_depto: '05', victimas: 7, anio_cerrado: true}
+          - {fuente: mindefensa, publicada_el: 2026-12-16, anio: 2018, cod_depto: '05', victimas: 100, anio_cerrado: true}
+          - {fuente: medicina_legal, publicada_el: 2025-09-19, anio: 2018, cod_depto: '05', victimas: 80, anio_cerrado: true}
+          - {fuente: fiscalia, publicada_el: 2026-12-09, anio: 2018, cod_depto: '05', victimas: 99, anio_cerrado: true}
+          - {fuente: mindefensa, publicada_el: 2026-12-16, anio: 2026, cod_depto: '05', victimas: 90, anio_cerrado: false}
+          - {fuente: fiscalia, publicada_el: 2026-12-09, anio: 2026, cod_depto: '05', victimas: 50, anio_cerrado: false}
       - input: ref('departamentos')
         rows:
           - {cod_depto: '05', departamento: Antioquia}
