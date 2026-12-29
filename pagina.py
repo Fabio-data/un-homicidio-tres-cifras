@@ -48,11 +48,10 @@ PARES = [
 ]
 GIRO = 2022
 FAVICON = (
-    "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'>"
-    "<rect width='16' height='16' rx='3' fill='%230d1317'/>"
-    "<rect x='3' y='3.5' width='10' height='2' rx='1' fill='%23d98a1f'/>"
-    "<rect x='3' y='7' width='8' height='2' rx='1' fill='%233987e5'/>"
-    "<rect x='3' y='10.5' width='9' height='2' rx='1' fill='%23d55181'/></svg>"
+    "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'>"
+    "<rect width='32' height='32' fill='%2310110f'/>"
+    "<path fill='%23a7adaa' d='M5 21h6v6H5zM13 21h6v6h-6zM21 21h6v6h-6zM5 13h6v6H5zM13 13h6v6h-6z'/>"
+    "<path fill='%23f7a51c' d='M20.6 6.2l5.8-1.6 1.6 5.8-5.8 1.6z'/></svg>"
 )
 
 con = duckdb.connect("homicidios.duckdb", read_only=True)
@@ -202,13 +201,20 @@ def matriz(a, b):
     )
 
 
+COLUMNAS = 58
+llenas, sobran = divmod(distancia, COLUMNAS)
+campo = (
+    f'<svg viewBox="0 0 {COLUMNAS * 10 - 2} {-(-distancia // COLUMNAS) * 10 - 2}" aria-hidden="true">'
+    '<defs><pattern id="cuadro" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="8" height="8"/></pattern></defs>'
+    f'<path fill="url(#cuadro)" d="M0 0h{COLUMNAS * 10}v{llenas * 10}H0zM0 {llenas * 10}h{sobran * 10}v10H0z"/></svg>'
+)
 botones = "".join(
     f'<button type="button" data-par="{a}-{b}" aria-pressed="{"true" if i == 0 else "false"}">'
     f"{FUENTES[a]['nombre']} y {FUENTES[b]['nombre']}</button>"
     for i, (a, b) in enumerate(PARES)
 )
 hero = "".join(
-    f'<li>{marca(f)}<span class="h-nombre">{d["nombre"]}</span><b>{num(cifras[f])}</b><p>{d["cuenta"]}</p></li>'
+    f'<li class="{f}">{marca(f)}<span class="h-nombre">{d["nombre"]}</span><b>{num(cifras[f])}</b><p>{d["cuenta"]}</p></li>'
     for f, d in FUENTES.items()
 )
 fichas = "".join(
@@ -238,7 +244,7 @@ con.sql(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Un homicidio, tres cifras</title>
 <meta name="description" content="{descripcion}">
-<meta name="theme-color" content="#0d1317">
+<meta name="theme-color" content="#10110f">
 <link rel="canonical" href="{SITIO}">
 <link rel="icon" href="{FAVICON}">
 <meta property="og:type" content="website">
@@ -252,13 +258,14 @@ con.sql(
 <meta property="og:image:alt" content="Un homicidio, tres cifras: los homicidios de 2024 según MinDefensa, Medicina Legal y la Fiscalía.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="fuentes/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fuentes/anybody.woff2" as="font" type="font/woff2" crossorigin>
 <style>{css}</style>
 <script>document.documentElement.classList.add("js")</script>
 </head>
-<body>
+<body data-tono="tinta">
 <a class="skip" href="#contenido">Saltar al informe</a>
 <header class="wrap top">
-<a class="brand" href="{PORTAFOLIO}">fabio<span>.refinery</span></a>
+<a class="brand" href="{PORTAFOLIO}">Fabio Marulanda</a>
 <nav aria-label="Enlaces del informe">
 <a href="#metodo">Método</a>
 <a href="conciliacion.csv" download>CSV</a>
@@ -267,10 +274,11 @@ con.sql(
 </header>
 <main id="contenido">
 <section class="wrap hero" aria-labelledby="titulo">
+<h1 id="titulo">Un homicidio, <span class="ancha">tres cifras</span></h1>
 <div>
-<h1 id="titulo">Un homicidio, tres cifras</h1>
 <p class="respuesta">¿Cuántos homicidios hubo en Colombia en {ultimo}? Depende de la entidad que los cuente. Entre la cifra más alta y la más baja hay <strong>{num(distancia)} víctimas</strong> de diferencia.</p>
 </div>
+<figure class="victimas">{campo}<figcaption>Cada cuadro es una de esas {num(distancia)} víctimas.</figcaption></figure>
 <ol class="cifras" aria-label="Homicidios en {ultimo} según cada fuente">{hero}</ol>
 </section>
 
@@ -304,7 +312,7 @@ con.sql(
 <p class="nota">Dos cifras cuadran si difieren en {tolerancia["tolerancia_casos"]} víctimas o menos, o en {tolerancia["tolerancia_pct"]} % o menos. «Sin información» reúne los casos sin departamento y no se evalúa. El punto (·) indica que ninguna de las dos reporta casos.</p>
 </section>
 
-<section class="wrap bloque" id="metodo" aria-labelledby="t-metodo">
+<section class="wrap bloque" id="metodo" data-tono="palido" aria-labelledby="t-metodo">
 <div class="cabeza"><h2 id="t-metodo">Cómo las comparo</h2></div>
 <div class="metodo">
 <div>
@@ -316,11 +324,11 @@ con.sql(
 </div>
 </section>
 </main>
-<footer class="wrap pie">
+<footer class="wrap pie" data-tono="tinta">
 <p>Datos de MinDefensa, Medicina Legal y la Fiscalía en datos.gov.co, agregados por mí. <a href="conciliacion.csv" download>La conciliación en CSV</a> se comparte con licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es">CC BY-SA 4.0</a>.</p>
 <p>Lo hizo <a href="{PORTAFOLIO}">Fabio Marulanda</a>, que también mide <a href="{OBSERVATORIO}">si los datos abiertos se actualizan</a>.</p>
 </footer>
-<div class="tt" id="tt" aria-hidden="true"><p></p><dl></dl></div>
+<div class="tt" id="tt" data-tono="palido" aria-hidden="true"><p></p><dl></dl></div>
 <script>{js}</script>
 </body>
 </html>
